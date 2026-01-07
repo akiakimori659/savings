@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ログイン - 貯金アプリ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h2>ログイン</h2>
+        
+        <input type="text" id="login-username" placeholder="ユーザー名">
+        <input type="password" id="login-password" placeholder="パスワード">
+        
+        <button onclick="login()" class="btn-primary">ログイン</button>
+        
+        <a href="register.html" class="btn-link">新しくアカウントを作る</a>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        function login() {
+            const user = document.getElementById('login-username').value;
+            const pass = document.getElementById('login-password').value;
+            const storedData = JSON.parse(localStorage.getItem('userData'));
+
+            if (storedData && storedData.user === user && storedData.pass === pass) {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                window.location.href = 'index.html';
+            } else {
+                alert("ユーザー名またはパスワードが正しくありません。");
+            }
+        }
+    </script>
+</body>
+</html>

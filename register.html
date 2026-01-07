@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新規登録 - 貯金アプリ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h2>新規会員登録</h2>
+        <p style="color: #666; font-size: 14px; margin-bottom: 20px;">
+            アカウントを作成して貯金を始めましょう
+        </p>
+        
+        <input type="text" id="reg-username" placeholder="ユーザー名を入力">
+        <input type="password" id="reg-password" placeholder="パスワードを入力">
+        
+        <button onclick="register()" class="btn-primary">登録する</button>
+        
+        <a href="login.html" class="btn-link">すでにアカウントをお持ちの方</a>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        function register() {
+            const user = document.getElementById('reg-username').value;
+            const pass = document.getElementById('reg-password').value;
+            
+            if (!user || !pass) {
+                alert("ユーザー名とパスワードを入力してください");
+                return;
+            }
+
+            // 会員情報を保存
+            localStorage.setItem('userData', JSON.stringify({ user, pass }));
+            alert("登録が完了しました！");
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

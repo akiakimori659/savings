@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>入出金操作 - 貯金アプリ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header style="margin-bottom: 40px;">
+            <a href="index.html" style="text-decoration: none; color: var(--text-sub); font-size: 14px; font-weight: 500;">
+                <span style="margin-right: 4px;">←</span> ホームに戻る
+            </a>
+            <h1 style="margin-top: 10px; font-size: 28px;">入出金の手続き</h1>
+        </header>
+
+        <div class="card">
+            <label class="text-sub" style="display: block; margin-bottom: 8px;">金額の指定</label>
+            <div style="position: relative;">
+                <span style="position: absolute; left: 14px; top: 12px; font-size: 18px; font-weight: 600;">¥</span>
+                <input type="number" id="amount-input" placeholder="0" style="padding-left: 35px; font-size: 20px; font-weight: 600;">
+            </div>
+            <label class="text-sub">用途（何に使いますか？）</label>
+    <input type="text" id="memo-input" placeholder="例: 参考書代、お菓子など">
+
+            <p class="text-sub" style="font-size: 12px; margin-bottom: 24px;">
+                ※引き出しは月5回まで、1回あたり最大5,000円です。
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button onclick="handleAction('deposit')" class="btn-main">
+                    預金する
+                </button>
+                <button onclick="handleAction('withdraw')" class="btn-sub" style="border-color: var(--danger); color: var(--danger);">
+                    引き出し（要管理者承認）
+                </button>
+            </div>
+        </div>
+    </div>
+
+<dialog id="admin-dialog">
+    <div style="text-align: center;">
+        <h3 style="margin-top: 0;">管理者承認</h3>
+        
+        <div id="high-amount-warning" style="display:none; background:#FFF5F5; border:1px solid #FEB2B2; padding:10px; border-radius:10px; margin-bottom:15px; color:#C53030; font-size:12px;">
+            <strong>【厳重警戒：高額引き出し】</strong><br>
+            2段階の認証が必要です。
+        </div>
+
+        <div style="background:#F7FAFC; padding:12px; border-radius:8px; margin-bottom:15px;">
+            <div id="dialog-info" style="font-weight:700; font-size:18px;"></div>
+            <div id="dialog-memo" style="font-size:13px; color:#4A5568;"></div>
+        </div>
+        
+        <input type="text" id="admin-id-input" placeholder="管理者ID" style="margin-bottom:8px;">
+        
+        <div id="second-auth-area" style="display:none;">
+            <input type="password" id="admin-pass-input" placeholder="管理者パスワード" style="border: 2px solid #C53030;">
+        </div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+            <button onclick="closeDialog()" class="btn-sub" style="flex:1;">中止</button>
+            <button onclick="confirmAction()" id="confirm-btn" class="btn-main" style="flex:2;">承認・実行</button>
+        </div>
+    </div>
+</dialog>
+
+<script>
+    // action.html 内の script 部分
+
+function handleAction(mode) {
+    const amount = Number(document.getElementById('amount-input').value);
+    const memo = document.getElementById('memo-input').value;
+    const warning = document.getElementById('high-amount-warning');
+    const secondAuth = document.getElementById('second-auth-area');
+
+    if (amount <= 0) return alert("金額を入力してください");
+    if (mode === 'withdraw' && !memo) return alert("用途を入力してください");
+
+    currentMode = mode;
+    
+    // 二段階認証が必要かチェック（引き出し かつ 5000円超）
+    if (mode === 'withdraw' && amount > 5000) {
+        warning.style.display = 'block';
+        secondAuth.style.display = 'block'; // パスワード欄を表示
+        document.getElementById('confirm-btn').innerText = "厳重承認を実行";
+    } else {
+        warning.style.display = 'none';
+        secondAuth.style.display = 'none'; // パスワード欄を隠す
+        document.getElementById('confirm-btn').innerText = "承認する";
+    }
+
+    document.getElementById('dialog-info').innerText = `${mode==='deposit'?'預金':'引き出し'}: ¥${amount.toLocaleString()}`;
+    document.getElementById('dialog-memo').innerText = memo ? `用途: ${memo}` : '';
+    
+    // 入力欄をクリア
+    document.getElementById('admin-id-input').value = "";
+    document.getElementById('admin-pass-input').value = "";
+    
+    dialog.showModal();
+}
+
+function confirmAction() {
+    const inputId = document.getElementById('admin-id-input').value;
+    const inputPass = document.getElementById('admin-pass-input').value;
+    const amount = Number(document.getElementById('amount-input').value);
+    const memo = document.getElementById('memo-input').value;
+
+    // 1段階目：共通IDチェック
+    if (inputId !== ADMIN_ID) {
+        return alert("管理者IDが違います");
+    }
+
+    // 2段階目：高額時のみパスワードチェック
+    if (currentMode === 'withdraw' && amount > 5000) {
+        if (inputPass !== ADMIN_PASS) {
+            return alert("管理者パスワードが正しくありません。高額引き出しは拒否されました。");
+        }
+    }
+
+    // 実行処理
+    if (currentMode === 'deposit') {
+        balance += amount;
+    } else {
+        balance -= amount;
+        withdrawalCount++;
+    }
+
+    addLog(currentMode === 'deposit' ? '預金' : '引き出し', amount, memo);
+    saveData();
+    window.location.href = 'index.html';
+}
+</script>
+    <a href="https://docs.google.com/forms/d/e/1FAIpQLSdewLBr2fCZJ6IPu8-OeMjDSUwmnbE-ASBCZEje8ke2vV16qQ/viewform?usp=header" class="text-sub">高額の引き出しはこちら</a>
+        <script src="script.js"></script>
+    <script>
+        // ページ読み込み時にログインチェック
+        function checkAuth() {
+    if (!sessionStorage.getItem('isLoggedIn') && !window.location.pathname.includes('login.html')) {
+        window.location.href = 'login.html';
+    }
+}
+        checkAuth();
+
+        let currentMode = '';
+        const dialog = document.getElementById('admin-dialog');
+
+
+        function closeDialog() {
+            document.getElementById('admin-id-input').value = ""; // 入力をクリア
+            dialog.close();
+        }
+    </script>
+</body>
+</html>

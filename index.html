@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>貯金管理アプリ</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+   <div class="container">
+    <header style="display:flex; justify-content: space-between; align-items: center;">
+        <h2>資産状況</h2>
+        <a href="action.html" class="text-sub">操作へ</a>
+    </header>
+
+    <div class="card">
+        <div class="text-sub">現在の残高</div>
+        <div style="font-size: 32px; font-weight: 700;" id="balance-display">¥0</div>
+        <div class="chart-container">
+            <canvas id="balanceChart"></canvas>
+        </div>
+    </div>
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="text-sub">今月の引き出し</span>
+        <span id="withdrawal-status" style="font-weight: 600;">0 / 5回</span>
+    </div>
+</div>
+    <h3>履歴</h3>
+    <div class="card">
+        <div id="history-container" class="history-list">
+            </div>
+    </div>
+</div>
+<div class="card" style="margin-top: 20px; border-top: 1px solid #f2f2f2; padding-top: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px;">
+        <div>
+            <div class="text-sub" style="font-size: 12px;">目標達成まで</div>
+            <div id="remaining-to-goal" style="font-weight: 700; font-size: 18px;">¥0</div>
+        </div>
+        <div id="progress-percent" style="font-size: 24px; font-weight: 800; color: var(--accent);">0%</div>
+    </div>
+    
+    <div style="background: #e5e5ea; height: 10px; border-radius: 5px; overflow: hidden; margin-bottom: 15px;">
+        <div id="progress-bar" style="background: var(--accent); width: 0%; height: 100%; transition: width 0.8s ease-out;"></div>
+    </div>
+
+    <button onclick="openTargetDialog()" class="btn-sub" style="padding: 8px; font-size: 12px;">目標金額を変更</button>
+</div>
+
+<dialog id="target-dialog">
+    <div style="text-align: center;">
+        <h3 style="margin-top: 0;">目標設定</h3>
+        <p class="text-sub">いくら貯めるか決めてください</p>
+        <input type="number" id="target-input" placeholder="例: 50000">
+        <div style="display: flex; gap: 10px;">
+            <button onclick="document.getElementById('target-dialog').close()" class="btn-sub">キャンセル</button>
+            <button onclick="updateTarget()" class="btn-main">保存</button>
+        </div>
+    </div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="script.js"></script>
+<script>
+// index.html の script タグ内に追加
+function updateProgress() {
+    // 進捗率の計算
+    const percent = Math.min((balance / targetAmount) * 100, 100);
+    const remaining = Math.max(targetAmount - balance, 0);
+
+    // UIに反映
+    document.getElementById('progress-bar').style.width = percent + '%';
+    document.getElementById('progress-percent').innerText = Math.floor(percent) + '%';
+    document.getElementById('remaining-to-goal').innerText = `あと ¥${remaining.toLocaleString()}`;
+    
+    // 100%達成時の演出（色を変えるなど）
+    if (percent >= 100) {
+        document.getElementById('progress-bar').style.background = '#34c759'; // Apple風の緑
+        document.getElementById('progress-percent').style.color = '#34c759';
+    }
+}
+
+function openTargetDialog() {
+    document.getElementById('target-input').value = targetAmount;
+    document.getElementById('target-dialog').showModal();
+}
+
+function updateTarget() {
+    const val = Number(document.getElementById('target-input').value);
+    if (val <= 0) return alert("正しい金額を入力してください");
+    
+    targetAmount = val;
+    saveData();
+    updateProgress();
+    document.getElementById('target-dialog').close();
+}
+
+// 初期表示で呼び出す
+updateProgress();
+    function checkAuth() {
+    if (!sessionStorage.getItem('isLoggedIn') && !window.location.pathname.includes('login.html')) {
+        window.location.href = 'login.html';
+    }
+}
+ checkAuth();
+ // ...既存の script 内に追加
+    document.getElementById('withdrawal-status').innerText = `${withdrawalCount} / 5回`;
+    
+    // もし5回使い切っていたら赤くする
+    if (withdrawalCount >= 5) {
+        document.getElementById('withdrawal-status').style.color = 'var(--danger)';
+    }
+    // 残高表示
+    document.getElementById('balance-display').innerText = `¥${balance.toLocaleString()}`;
+    
+    // 履歴表示
+    const hContainer = document.getElementById('history-container');
+// index.html の履歴描画部分
+hContainer.innerHTML = historyLog.map(log => `
+    <div class="history-item ${log.type === '預金' ? 'deposit' : 'withdraw'}" style="flex-direction: column; align-items: flex-start; gap: 4px;">
+        <div style="display: flex; justify-content: space-between; width: 100%;">
+            <span>${log.type} (${log.date})</span>
+            <span style="font-weight:bold;">${log.type === '預金' ? '+' : '-'}${log.amount.toLocaleString()}</span>
+        </div>
+        ${log.memo ? `<div style="font-size: 11px; color: var(--text-sub);">📝 ${log.memo}</div>` : ''}
+    </div>`).join('');
+
+    // グラフ初期化
+    initChart();
+</script>
+</body>
+</html>
